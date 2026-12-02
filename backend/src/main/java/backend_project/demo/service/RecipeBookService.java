@@ -95,13 +95,16 @@ public class RecipeBookService {
     }
     
     public boolean deleteRecipe(Long id, Authentication auth){
+        boolean isAdmin = auth.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
         if (!recipeRepository.existsById(id)){
             return false;
         }
 
         RecipeEntity existingEntity = recipeRepository.findById(id).orElseThrow();
-        if (!existingEntity.getOwner().getUsername().equals(auth.getName())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "you are not the owner");
+        if (!existingEntity.getOwner().getUsername().equals(auth.getName()) && !isAdmin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "you are not the owner or admin");
         }
         
         recipeRepository.deleteById(id);

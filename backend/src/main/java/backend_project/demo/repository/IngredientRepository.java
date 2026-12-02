@@ -12,6 +12,8 @@ public interface IngredientRepository extends JpaRepository<IngredientEntity, Lo
     List<IngredientEntity> findByRecipeId(Long recipeId);
     boolean existsByRecipeIdAndNameIgnoreCase(Long recipeId, String name);
 
+    boolean existsByRecipeIdAndNameIgnoreCaseAndIdNot(Long recipeId, String name, Long ingredientId);
+
     @Query("SELECT i.recipe.title, COUNT(i), SUM(i.calories), AVG(calories) " + "FROM IngredientEntity i " + "GROUP BY i.recipe.id, i.recipe.title")
     List<Object[]> getRecipeStats();
 }
