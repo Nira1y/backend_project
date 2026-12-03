@@ -4,10 +4,16 @@ import { useAuth } from '../stores/auth'
 import { useRouter } from 'vue-router'
 import RecipeList from '../components/RecipeList.vue'
 import { getApiError } from '../utils/apiError'
+import { apiRequest } from '../utils/api'
+import RecipeForm from '../components/RecipeForm.vue'
 
 const recipes = ref([])
 const loading = ref(true)
 const error = ref(null)
+
+const showRecipeForm = ref(false)
+const savingRecipe = ref(false)
+const formError = ref(null)
 
 const { isAuthenticated, username, role, logout } = useAuth()
 const router = useRouter()
@@ -15,6 +21,25 @@ const router = useRouter()
 function handleLogout() {
   logout()
   router.push('/')
+}
+
+async function createRecipe(recipeData) {
+  savingRecipe.value = true
+  formError.value = null
+
+  try {
+    const createdRecipe = await apiRequest('/api/recipes', {
+      method: 'POST',
+      body: JSON.stringify(recipeData)
+    })
+
+    recipes.value.unshift(createdRecipe)
+    showRecipeForm.value = false
+  } catch (err) {
+    formError.value = err.message
+  } finally {
+    savingRecipe.value = false
+  }
 }
 
 async function loadRecipes() {
@@ -69,7 +94,34 @@ onMounted(() => {
     </header>
 
     <section>
+    <div class="recipes-heading">
       <h2 class="section-title">Наши рецепты</h2>
+
+      <button
+        v-if="isAuthenticated && !showRecipeForm"
+        class="add-recipe-button"
+        @click="showRecipeForm = true"
+      >
+        Добавить рецепт
+      </button>
+    </div>
+
+    <div v-if="showRecipeForm" class="recipe-form-card">
+      <div class="form-card-heading">
+        <span class="eyebrow">A NEW RECIPE</span>
+        <h2>Новый рецепт</h2>
+      </div>
+
+      <p v-if="formError" class="auth-error" role="alert">
+        {{ formError }}
+      </p>
+
+      <RecipeForm
+        :loading="savingRecipe"
+        @submit="createRecipe"
+        @cancel="showRecipeForm = false"
+      />
+    </div>
 
       <p v-if="loading">Загружаем рецепты...</p>
       <p v-else-if="error">{{ error }}</p>
