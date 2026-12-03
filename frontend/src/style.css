@@ -840,3 +840,23 @@ main > p {
     padding: 20px;
   }
 }
+
+.recipe-actions {
+  margin-top: 24px;
+}
+
+.delete-recipe-button {
+  padding: 11px 18px;
+  border: 1px solid #e8c9c4;
+  border-radius: 20px;
+  background: #fff5f2;
+  color: #a34f4b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-recipe-button:hover {
+  background: #f9e5df;
+}

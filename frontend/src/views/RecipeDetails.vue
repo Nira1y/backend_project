@@ -1,13 +1,29 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRoute, RouterLink } from 'vue-router'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { getApiError } from '../utils/apiError'
+import { useAuth } from '../stores/auth'
+import { apiRequest } from '../utils/api'
 
 const route = useRoute()
+const router = useRouter()
 
 const recipe = ref(null)
 const loading = ref(true)
 const error = ref(null)
+const { isAuthenticated, username, isAdmin } = useAuth()
+const currentUserId = ref(null)
+
+async function loadCurrentUser() {
+  if (!isAuthenticated.value) return
+
+  try {
+    const user = await apiRequest('/auth/me')
+    currentUserId.value = user.id
+  } catch (err) {
+    console.error('Не удалось получить текущего пользователя:', err)
+  }
+}
 
 async function loadRecipe() {
   try {
@@ -26,9 +42,27 @@ async function loadRecipe() {
     loading.value = false
   }
 }
+async function deleteRecipe() {
+  if (!confirm('Вы действительно хотите удалить этот рецепт?')) {
+    return
+  }
 
-onMounted(() => {
-  loadRecipe()
+  try {
+    await apiRequest(`/api/recipes/${route.params.id}`, {
+      method: 'DELETE'
+    })
+
+    router.push('/')
+  } catch (err) {
+    error.value = err.message
+  }
+}
+
+onMounted(async () => {
+  await Promise.all([
+    loadRecipe(),
+    loadCurrentUser()
+  ])
 })
 </script>
 
@@ -79,6 +113,17 @@ onMounted(() => {
             <span class="stat-label">Ингредиенты</span>
             <strong>{{ recipe.ingredients?.length || 0 }}</strong>
           </div>
+        </div>
+        <div
+            v-if="isAuthenticated && (recipe.owner_id === currentUserId || isAdmin)"
+            class="recipe-actions"
+            >
+            <button
+                class="delete-recipe-button"
+                @click="deleteRecipe"
+            >
+                Удалить рецепт
+            </button>
         </div>
       </header>
 
