@@ -4,6 +4,8 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { getApiError } from '../utils/apiError'
 import { useAuth } from '../stores/auth'
 import { apiRequest } from '../utils/api'
+import RecipeForm from '../components/RecipeForm.vue'
+
 
 const route = useRoute()
 const router = useRouter()
@@ -14,6 +16,9 @@ const error = ref(null)
 const { isAuthenticated, username, isAdmin } = useAuth()
 const currentUserId = ref(null)
 
+const showEditForm = ref(false)
+const savingRecipe = ref(false)
+
 async function loadCurrentUser() {
   if (!isAuthenticated.value) return
 
@@ -22,6 +27,24 @@ async function loadCurrentUser() {
     currentUserId.value = user.id
   } catch (err) {
     console.error('Не удалось получить текущего пользователя:', err)
+  }
+}
+
+async function updateRecipe(recipeData) {
+  savingRecipe.value = true
+  error.value = null
+
+  try {
+    recipe.value = await apiRequest(`/api/recipes/${route.params.id}`, {
+      method: 'PUT',
+      body: JSON.stringify(recipeData)
+    })
+
+    showEditForm.value = false
+  } catch (err) {
+    error.value = err.message
+  } finally {
+    savingRecipe.value = false
   }
 }
 
@@ -115,15 +138,41 @@ onMounted(async () => {
           </div>
         </div>
         <div
-            v-if="isAuthenticated && (recipe.owner_id === currentUserId || isAdmin)"
+            v-if="isAuthenticated && (recipe.ownerId === currentUserId || isAdmin)"
             class="recipe-actions"
             >
             <button
+                class="edit-recipe-button"
+                @click="showEditForm = !showEditForm"
+            >
+                {{ showEditForm ? 'Отмена редактирования' : 'Редактировать рецепт' }}
+            </button>
+
+            <button
                 class="delete-recipe-button"
                 @click="deleteRecipe"
+                :disabled="savingRecipe"
             >
                 Удалить рецепт
             </button>
+            </div>
+
+            <div v-if="showEditForm" class="recipe-form-card">
+            <div class="form-card-heading">
+                <span class="eyebrow">EDIT YOUR RECIPE</span>
+                <h2>Редактирование<span class="title-dot">.</span></h2>
+            </div>
+
+            <p v-if="error" class="auth-error" role="alert">
+                {{ error }}
+            </p>
+
+            <RecipeForm
+                :recipe="recipe"
+                :loading="savingRecipe"
+                @submit="updateRecipe"
+                @cancel="showEditForm = false"
+            />
         </div>
       </header>
 

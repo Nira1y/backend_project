@@ -860,3 +860,25 @@ main > p {
 .delete-recipe-button:hover {
   background: #f9e5df;
 }
+
+.edit-recipe-button {
+  padding: 11px 18px;
+  border: 1px solid #d9c9df;
+  border-radius: 20px;
+  background: #f7f0f8;
+  color: #705276;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-recipe-button:hover {
+  background: #eee2f1;
+}
+
+.recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
