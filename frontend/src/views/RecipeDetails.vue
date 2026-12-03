@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
+import { getApiError } from '../utils/apiError'
 
 const route = useRoute()
 
@@ -14,12 +15,8 @@ async function loadRecipe() {
       `http://localhost:8080/api/recipes/${route.params.id}`
     )
 
-    if (response.status === 404) {
-      throw new Error('Рецепт не найден')
-    }
-
     if (!response.ok) {
-      throw new Error(`Ошибка загрузки: ${response.status}`)
+        throw new Error(await getApiError(response))
     }
 
     recipe.value = await response.json()
