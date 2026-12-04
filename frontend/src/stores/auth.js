@@ -39,7 +39,7 @@ async function login(username, password) {
   })
 
   if (!response.ok) {
-    throw new Error(await getApiError(response))
+    throw new Error(await getApiError(response, '/auth/login'))
   }
 
   const data = await response.json()

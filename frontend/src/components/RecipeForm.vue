@@ -41,7 +41,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <form class="recipe-form" @submit.prevent="handleSubmit">
+  <form class="recipe-form" @submit.prevent="handleSubmit" novalidate>
     <div class="form-field">
       <label for="recipe-title">Название рецепта</label>
       <input

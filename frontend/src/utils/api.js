@@ -24,7 +24,7 @@ export async function apiRequest(path, options = {}) {
   })
 
   if (!response.ok) {
-    throw new Error(await getApiError(response))
+    throw new Error(await getApiError(response, path))
   }
 
   if (response.status === 204) {
