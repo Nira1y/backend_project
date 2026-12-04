@@ -882,3 +882,50 @@ main > p {
   flex-wrap: wrap;
   gap: 12px;
 }
+
+.add-ingredient-section {
+  margin-top: 24px;
+}
+
+.add-ingredient-button {
+  padding: 11px 18px;
+  border: 1px dashed #b77b83;
+  border-radius: 12px;
+  background: transparent;
+  color: #8f5361;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.add-ingredient-button:hover {
+  background: #f8e9e3;
+  border-color: #8f5361;
+}
+
+.ingredient-form-card {
+  margin-top: 16px;
+  padding: 22px;
+  border: 1px solid #ead8d0;
+  border-radius: 16px;
+  background: #fffaf5;
+}
+
+.ingredient-form-card h3 {
+  margin: 0 0 18px;
+  font-family: 'Playfair Display', serif;
+  color: #694b50;
+}
+
+.ingredient-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.ingredient-calories {
+  color: #987b70;
+  font-size: 0.85rem;
+}

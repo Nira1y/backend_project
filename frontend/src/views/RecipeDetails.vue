@@ -4,6 +4,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { getApiError } from '../utils/apiError'
 import { useAuth } from '../stores/auth'
 import { apiRequest } from '../utils/api'
+import IngredientForm from '../components/IngredientForm.vue'
 import RecipeForm from '../components/RecipeForm.vue'
 
 
@@ -18,6 +19,10 @@ const currentUserId = ref(null)
 
 const showEditForm = ref(false)
 const savingRecipe = ref(false)
+
+const showIngredientForm = ref(false)
+const savingIngredient = ref(false)
+const ingredientError = ref(null)
 
 async function loadCurrentUser() {
   if (!isAuthenticated.value) return
@@ -65,6 +70,7 @@ async function loadRecipe() {
     loading.value = false
   }
 }
+
 async function deleteRecipe() {
   if (!confirm('Вы действительно хотите удалить этот рецепт?')) {
     return
@@ -78,6 +84,32 @@ async function deleteRecipe() {
     router.push('/')
   } catch (err) {
     error.value = err.message
+  }
+}
+
+async function addIngredient(ingredientData) {
+  savingIngredient.value = true
+  ingredientError.value = null
+
+  try {
+    const createdIngredient = await apiRequest(
+      `/api/recipes/${route.params.id}/ingredients`,
+      {
+        method: 'POST',
+        body: JSON.stringify(ingredientData)
+      }
+    )
+
+    if (!recipe.value.ingredients) {
+      recipe.value.ingredients = []
+    }
+
+    recipe.value.ingredients.push(createdIngredient)
+    showIngredientForm.value = false
+  } catch (err) {
+    ingredientError.value = err.message
+  } finally {
+    savingIngredient.value = false
   }
 }
 
@@ -209,8 +241,41 @@ onMounted(async () => {
             <span class="ingredient-quantity">
               {{ ingredient.quantity }}
             </span>
+
+            <span
+              v-if="ingredient.calories != null"
+              class="ingredient-calories"
+            >
+              {{ ingredient.calories }} ккал / 100 г
+          </span>
           </li>
         </ul>
+        <div
+          v-if="isAuthenticated && (recipe.ownerId === currentUserId || isAdmin)"
+          class="add-ingredient-section"
+        >
+          <button
+            v-if="!showIngredientForm"
+            class="add-ingredient-button"
+            @click="showIngredientForm = true"
+          >
+            Добавить ингредиент
+          </button>
+
+          <div v-if="showIngredientForm" class="ingredient-form-card">
+            <h3>Новый ингредиент</h3>
+
+            <p v-if="ingredientError" class="auth-error" role="alert">
+              {{ ingredientError }}
+            </p>
+
+            <IngredientForm
+              :loading="savingIngredient"
+              @submit="addIngredient"
+              @cancel="showIngredientForm = false"
+            />
+          </div>
+        </div>
       </section>
 
       <footer class="recipe-footer">
