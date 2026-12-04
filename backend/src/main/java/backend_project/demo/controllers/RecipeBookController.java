@@ -3,6 +3,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,10 +15,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import backend_project.demo.dto.RecipeRequest;
 import backend_project.demo.model.Recipe;
 import backend_project.demo.service.RecipeBookService;
+import backend_project.demo.service.RecipeEventService;
 import jakarta.validation.Valid;
 
 
@@ -26,9 +29,11 @@ import jakarta.validation.Valid;
 public class RecipeBookController {
 
     private final RecipeBookService recipeBookService;
+    private final RecipeEventService recipeEventService;
 
-    public RecipeBookController(RecipeBookService recipeBookService) {
+    public RecipeBookController(RecipeBookService recipeBookService, RecipeEventService recipeEventService) {
         this.recipeBookService = recipeBookService;
+        this.recipeEventService = recipeEventService;
     }
 
     @GetMapping("/{id}")
@@ -77,5 +82,9 @@ public class RecipeBookController {
         return recipeBookService.getStats();
     }
 
+    @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter events() {
+        return recipeEventService.subscribe();
+    }
 }
 

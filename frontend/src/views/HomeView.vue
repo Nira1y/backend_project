@@ -1,10 +1,11 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useAuth } from '../stores/auth'
 import { useRouter } from 'vue-router'
 import RecipeList from '../components/RecipeList.vue'
 import { getApiError } from '../utils/apiError'
 import { apiRequest } from '../utils/api'
+import { connectRecipeEvents } from '../utils/recipeEvents'
 import RecipeForm from '../components/RecipeForm.vue'
 
 const recipes = ref([])
@@ -14,6 +15,7 @@ const error = ref(null)
 const showRecipeForm = ref(false)
 const savingRecipe = ref(false)
 const formError = ref(null)
+let recipeEvents = null
 
 const { isAuthenticated, username, role, logout } = useAuth()
 const router = useRouter()
@@ -26,6 +28,7 @@ function handleLogout() {
 async function createRecipe(recipeData) {
   savingRecipe.value = true
   formError.value = null
+  
 
   try {
     const createdRecipe = await apiRequest('/api/recipes', {
@@ -33,7 +36,6 @@ async function createRecipe(recipeData) {
       body: JSON.stringify(recipeData)
     })
 
-    recipes.value.unshift(createdRecipe)
     showRecipeForm.value = false
   } catch (err) {
     formError.value = err.message
@@ -58,8 +60,41 @@ async function loadRecipes() {
   }
 }
 
-onMounted(() => {
-  loadRecipes()
+function handleRecipeCreated(recipe) {
+  const exists = recipes.value.some(item => item.id === recipe.id)
+
+  if (!exists) {
+    recipes.value.unshift(recipe)
+  }
+}
+
+function handleRecipeUpdated(updatedRecipe) {
+  const index = recipes.value.findIndex(
+    item => item.id === updatedRecipe.id
+  )
+
+  if (index !== -1) {
+    recipes.value[index] = updatedRecipe
+  }
+}
+
+function handleRecipeDeleted(deletedId) {
+  recipes.value = recipes.value.filter(
+    item => item.id !== deletedId
+  )
+}
+
+onMounted(async () => {
+  await loadRecipes()
+  recipeEvents = connectRecipeEvents({
+    onRecipeCreated: handleRecipeCreated,
+    onRecipeUpdated: handleRecipeUpdated,
+    onRecipeDeleted: handleRecipeDeleted
+  })
+})
+
+onUnmounted(() => {
+  recipeEvents?.close()
 })
 </script>
 

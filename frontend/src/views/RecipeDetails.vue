@@ -1,9 +1,10 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { getApiError } from '../utils/apiError'
 import { useAuth } from '../stores/auth'
 import { apiRequest } from '../utils/api'
+import { connectRecipeEvents } from '../utils/recipeEvents'
 import IngredientForm from '../components/IngredientForm.vue'
 import RecipeForm from '../components/RecipeForm.vue'
 
@@ -23,6 +24,8 @@ const savingRecipe = ref(false)
 const showIngredientForm = ref(false)
 const savingIngredient = ref(false)
 const ingredientError = ref(null)
+
+let recipeEvents = null
 
 async function loadCurrentUser() {
   if (!isAuthenticated.value) return
@@ -92,7 +95,7 @@ async function addIngredient(ingredientData) {
   ingredientError.value = null
 
   try {
-    const createdIngredient = await apiRequest(
+    await apiRequest(
       `/api/recipes/${route.params.id}/ingredients`,
       {
         method: 'POST',
@@ -100,11 +103,6 @@ async function addIngredient(ingredientData) {
       }
     )
 
-    if (!recipe.value.ingredients) {
-      recipe.value.ingredients = []
-    }
-
-    recipe.value.ingredients.push(createdIngredient)
     showIngredientForm.value = false
   } catch (err) {
     ingredientError.value = err.message
@@ -113,11 +111,37 @@ async function addIngredient(ingredientData) {
   }
 }
 
+function handleIngredientCreated(data) {
+  if (!recipe.value || data.recipeId !== recipe.value.id) {
+    return
+  }
+
+  if (!recipe.value.ingredients) {
+    recipe.value.ingredients = []
+  }
+
+  const exists = recipe.value.ingredients.some(
+    item => Number(item.id) === Number(data.ingredient.id)
+  )
+
+  if (!exists) {
+    recipe.value.ingredients.push(data.ingredient)
+  }
+}
+
 onMounted(async () => {
   await Promise.all([
     loadRecipe(),
     loadCurrentUser()
   ])
+
+  recipeEvents = connectRecipeEvents({
+    onIngredientCreated: handleIngredientCreated
+  })
+})
+
+onUnmounted(() => {
+  recipeEvents?.close()
 })
 </script>
 
