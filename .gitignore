@@ -33,3 +33,13 @@ Thumbs.db
 # Базы
 *.db
 *.sqlite3
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Frontend environment
+frontend/.env
+frontend/.env.*
+!frontend/.env.example

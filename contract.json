@@ -1,5 +1,6 @@
 {
   "base_url": "http://localhost:8080",
+  "frontend_url": "http://localhost:5173",
   "resource": "recipes",
   "id_field": "id",
   "missing_id": "999999",
@@ -18,4 +19,5 @@
     "value": "Бабушка",
     "other": "Пушкин"
   }
+  
 }

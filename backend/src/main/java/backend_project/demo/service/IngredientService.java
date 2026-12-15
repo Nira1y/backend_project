@@ -1,6 +1,7 @@
 package backend_project.demo.service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
@@ -24,11 +25,13 @@ public class IngredientService {
     private final IngredientRepository ingredientRepository;
     private final RecipeRepository recipeRepository;
     private final IngredientMapper ingredientMapper;
+    private final RecipeEventService recipeEventService;
 
-    public IngredientService(IngredientRepository ingredientRepository, RecipeRepository recipeRepository, IngredientMapper ingredientMapper){
+    public IngredientService(IngredientRepository ingredientRepository, RecipeRepository recipeRepository, IngredientMapper ingredientMapper, RecipeEventService recipeEventService){
         this.ingredientRepository = ingredientRepository;
         this.recipeRepository = recipeRepository;
         this.ingredientMapper = ingredientMapper;
+        this.recipeEventService = recipeEventService;
     }
 
     @Transactional 
@@ -50,7 +53,15 @@ public class IngredientService {
         IngredientEntity entity = ingredientMapper.toEntity(request);
         entity.setRecipe(recipe);
         IngredientEntity saved = ingredientRepository.save(entity);
-        return ingredientMapper.toDTO(saved);
+        Ingredient createdIngredient = ingredientMapper.toDTO(saved);
+
+        Map<String, Object> eventData = Map.of(
+            "recipeId", recipeId,
+            "ingredient", createdIngredient
+        );
+
+        recipeEventService.publish("ingredient-created", eventData);
+        return createdIngredient;
     }
 
     public List<Ingredient> getIngredientsByRecipeId(Long recipeId) {

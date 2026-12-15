@@ -18,19 +18,21 @@ import backend_project.demo.repository.IngredientRepository;
 import backend_project.demo.repository.RecipeRepository;
 import backend_project.demo.repository.UserRepository;
 
+
 @Service
 public class RecipeBookService {
     private final RecipeRepository recipeRepository;
     private final RecipeMapper recipeMapper;
     private final UserRepository userRepository;
     private final IngredientRepository ingredientRepository;
-    
+    private final RecipeEventService recipeEventService;
 
-    public RecipeBookService(RecipeRepository recipeRepository, RecipeMapper recipeMapper, IngredientRepository ingredientRepository, UserRepository userRepository) {
+    public RecipeBookService(RecipeRepository recipeRepository, RecipeMapper recipeMapper, IngredientRepository ingredientRepository, UserRepository userRepository, RecipeEventService recipeEventService) {
         this.recipeRepository = recipeRepository;
         this.recipeMapper = recipeMapper;
         this.ingredientRepository = ingredientRepository;
         this.userRepository = userRepository;
+        this.recipeEventService = recipeEventService;
     }
 
     public Recipe getRecipeById(Long id) {
@@ -69,7 +71,10 @@ public class RecipeBookService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "user not found"));
         RecipeEntity entity = recipeMapper.toEntity(request, owner);
         RecipeEntity savedEntity = recipeRepository.save(entity);
-        return recipeMapper.toDTO(savedEntity);
+
+        Recipe createdRecipe = recipeMapper.toDTO(savedEntity);
+        recipeEventService.publish("recipe-created", createdRecipe);
+        return createdRecipe;
     }
 
     public Recipe updateRecipe(Long id, RecipeRequest request, Authentication auth) {
@@ -89,7 +94,10 @@ public class RecipeBookService {
                 existingEntity.setServings(request.servings());
 
                 RecipeEntity saved = recipeRepository.save(existingEntity);
-                return recipeMapper.toDTO(saved);
+                Recipe updatedRecipe = recipeMapper.toDTO(saved);
+
+                recipeEventService.publish("recipe-updated", updatedRecipe);
+                return updatedRecipe;
             })
             .orElse(null);
     }
@@ -107,7 +115,9 @@ public class RecipeBookService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "you are not the owner or admin");
         }
         
+        Long deletedId = existingEntity.getId();
         recipeRepository.deleteById(id);
+        recipeEventService.publish("recipe-deleted", deletedId);
         return true;
     }
 
