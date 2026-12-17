@@ -27,11 +27,17 @@ services:
       JWT_TTL_SECONDS: ${JWT_TTL_SECONDS}
       ADMIN_USERNAME: ${ADMIN_USERNAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      NUTRITION_SERVICE_URL: http://nutrition-service:8081
     ports:
       - "8080:8080"
     depends_on:
       db:
         condition: service_healthy
 
+  nutrition-service:
+    build:
+      context: ./nutrition-service
+    ports:
+      - "8081:8081"
 volumes:
   postgres_data:
