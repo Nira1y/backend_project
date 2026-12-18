@@ -1,7 +1,7 @@
 import { useAuth } from '../stores/auth'
 import { getApiError } from './apiError'
 
-const API_URL = 'http://localhost:8080'
+const API_URL = ''
 
 export async function apiRequest(path, options = {}) {
   const { token } = useAuth()
