@@ -1,6 +1,9 @@
 name: Backend CI
 
 on:
+  push:
+    branches:
+      - lab-5
   pull_request:
   workflow_dispatch:
 
