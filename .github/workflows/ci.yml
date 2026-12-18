@@ -1,0 +1,49 @@
+name: Backend CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: recipe_db
+          POSTGRES_USER: recipe_user
+          POSTGRES_PASSWORD: recipe_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U recipe_user -d recipe_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Run tests
+        working-directory: backend
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/recipe_db
+          DB_USER: recipe_user
+          DB_PASSWORD: recipe_password
+          JWT_SECRET: ci-test-secret-key-that-is-long-enough-for-hmac-sha256
+          JWT_TTL_SECONDS: 3600
+          ADMIN_USERNAME: admin
+          ADMIN_PASSWORD: admin-password
+          NUTRITION_SERVICE_URL: http://localhost:8081
+        run: mvn -B test
