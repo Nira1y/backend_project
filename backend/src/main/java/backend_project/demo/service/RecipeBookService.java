@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
 import backend_project.demo.dto.RecipeRequest;
 import backend_project.demo.mapper.RecipeMapper;
@@ -41,6 +43,7 @@ public class RecipeBookService {
                 .orElse(null);
     }
 
+    @Cacheable(value = "recipes", keyGenerator = "recipeCacheKeyGenerator")
     public List<Recipe> getAllRecipes(Integer limit, Integer offset, String author, String q){
         List<RecipeEntity> entities;
 
@@ -63,9 +66,10 @@ public class RecipeBookService {
         if(start >= recipes.size()) return new ArrayList<>();
         int end = limit != null ? start + limit : recipes.size();
         if(end > recipes.size()) end = recipes.size();
-        return recipes.subList(start, end);
+        return new ArrayList<>(recipes.subList(start, end));
     } 
 
+    @CacheEvict(value = "recipes", allEntries = true)
     public Recipe createRecipe(RecipeRequest request, Authentication auth){
         UserEntity owner = userRepository.findByUsername(auth.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "user not found"));
@@ -77,6 +81,7 @@ public class RecipeBookService {
         return createdRecipe;
     }
 
+    @CacheEvict(value = "recipes", allEntries = true)
     public Recipe updateRecipe(Long id, RecipeRequest request, Authentication auth) {
         return recipeRepository.findById(id)
             .map(existingEntity -> {
@@ -102,6 +107,7 @@ public class RecipeBookService {
             .orElse(null);
     }
     
+    @CacheEvict(value = "recipes", allEntries = true)
     public boolean deleteRecipe(Long id, Authentication auth){
         boolean isAdmin = auth.getAuthorities().stream()
                         .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));

@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import backend_project.demo.service.CacheMetrics;
+import java.lang.reflect.Method;
 
 import backend_project.demo.dto.RecipeRequest;
 import backend_project.demo.model.Recipe;
@@ -30,10 +32,12 @@ public class RecipeBookController {
 
     private final RecipeBookService recipeBookService;
     private final RecipeEventService recipeEventService;
+    private final CacheMetrics cacheMetrics;
 
-    public RecipeBookController(RecipeBookService recipeBookService, RecipeEventService recipeEventService) {
+    public RecipeBookController(RecipeBookService recipeBookService, RecipeEventService recipeEventService, CacheMetrics cacheMetrics) {
         this.recipeBookService = recipeBookService;
         this.recipeEventService = recipeEventService;
+        this.cacheMetrics = cacheMetrics;
     }
 
     @GetMapping("/{id}")
@@ -50,13 +54,31 @@ public class RecipeBookController {
     }
 
     @GetMapping()
-    public List<Recipe> getAllRecipes(
+    public ResponseEntity<List<Recipe>> getAllRecipes(
         @RequestParam(required = false) Integer limit,
         @RequestParam(required = false) Integer offset,
         @RequestParam(required = false) String author,
-        @RequestParam(required = false) String q) {
-        return recipeBookService.getAllRecipes(limit, offset, author, q);
+        @RequestParam(required = false) String q) throws NoSuchMethodException{
+
+        Method method = RecipeBookService.class.getMethod(
+                "getAllRecipes",
+                Integer.class,
+                Integer.class,
+                String.class,
+                String.class
+        );
+
+        boolean cacheHit = cacheMetrics.contains(
+                recipeBookService, method, limit, offset, author, q
+        );
+
+        List<Recipe> recipes = recipeBookService.getAllRecipes(limit, offset, author, q);
+
+        return ResponseEntity.ok()
+                .header("X-Cache", cacheHit ? "HIT" : "MISS")
+                .body(recipes);
     }
+    
     @PutMapping("/{id}")
     public ResponseEntity<Recipe> updateRecipe(@PathVariable Long id, @Valid @RequestBody RecipeRequest recipeRequest, Authentication auth){
 
