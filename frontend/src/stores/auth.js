@@ -30,7 +30,7 @@ const username = computed(() => {
 const isAdmin = computed(() => role.value === 'ADMIN')
 
 async function login(username, password) {
-  const response = await fetch('http://localhost:8080/auth/login', {
+  const response = await fetch('/auth/login', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
