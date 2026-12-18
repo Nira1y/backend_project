@@ -28,13 +28,15 @@ public class RecipeBookService {
     private final UserRepository userRepository;
     private final IngredientRepository ingredientRepository;
     private final RecipeEventService recipeEventService;
+    private final RecipeEventPublisher recipeEventPublisher;
 
-    public RecipeBookService(RecipeRepository recipeRepository, RecipeMapper recipeMapper, IngredientRepository ingredientRepository, UserRepository userRepository, RecipeEventService recipeEventService) {
+    public RecipeBookService(RecipeRepository recipeRepository, RecipeMapper recipeMapper, IngredientRepository ingredientRepository, UserRepository userRepository, RecipeEventService recipeEventService, RecipeEventPublisher recipeEventPublisher) {
         this.recipeRepository = recipeRepository;
         this.recipeMapper = recipeMapper;
         this.ingredientRepository = ingredientRepository;
         this.userRepository = userRepository;
         this.recipeEventService = recipeEventService;
+        this.recipeEventPublisher = recipeEventPublisher;
     }
 
     public Recipe getRecipeById(Long id) {
@@ -67,6 +69,7 @@ public class RecipeBookService {
         int end = limit != null ? start + limit : recipes.size();
         if(end > recipes.size()) end = recipes.size();
         return new ArrayList<>(recipes.subList(start, end));
+        
     } 
 
     @CacheEvict(value = "recipes", allEntries = true)
@@ -78,6 +81,12 @@ public class RecipeBookService {
 
         Recipe createdRecipe = recipeMapper.toDTO(savedEntity);
         recipeEventService.publish("recipe-created", createdRecipe);
+        recipeEventPublisher.publish(
+            "recipe.created",
+            createdRecipe.id(),
+            createdRecipe.title(),
+            createdRecipe.author()
+        );
         return createdRecipe;
     }
 
@@ -102,6 +111,12 @@ public class RecipeBookService {
                 Recipe updatedRecipe = recipeMapper.toDTO(saved);
 
                 recipeEventService.publish("recipe-updated", updatedRecipe);
+                recipeEventPublisher.publish(
+                    "recipe.updated",
+                    updatedRecipe.id(),
+                    updatedRecipe.title(),
+                    updatedRecipe.author()
+                );
                 return updatedRecipe;
             })
             .orElse(null);
@@ -124,6 +139,12 @@ public class RecipeBookService {
         Long deletedId = existingEntity.getId();
         recipeRepository.deleteById(id);
         recipeEventService.publish("recipe-deleted", deletedId);
+        recipeEventPublisher.publish(
+            "recipe.deleted",
+            deletedId,
+            existingEntity.getTitle(),
+            existingEntity.getAuthor()
+        );
         return true;
     }
 
