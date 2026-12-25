@@ -59,7 +59,7 @@ async function updateRecipe(recipeData) {
 async function loadRecipe() {
   try {
     const response = await fetch(
-      `http://localhost:8080/api/recipes/${route.params.id}`
+      `/api/recipes/${route.params.id}`
     )
 
     if (!response.ok) {

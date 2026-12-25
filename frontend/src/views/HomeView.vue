@@ -46,7 +46,7 @@ async function createRecipe(recipeData) {
 
 async function loadRecipes() {
   try {
-    const response = await fetch('http://localhost:8080/api/recipes')
+    const response = await fetch('/api/recipes')
 
     if (!response.ok) {
       throw new Error(await getApiError(response))

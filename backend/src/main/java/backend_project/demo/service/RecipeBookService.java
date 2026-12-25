@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
 import backend_project.demo.dto.RecipeRequest;
 import backend_project.demo.mapper.RecipeMapper;
@@ -26,13 +28,15 @@ public class RecipeBookService {
     private final UserRepository userRepository;
     private final IngredientRepository ingredientRepository;
     private final RecipeEventService recipeEventService;
+    private final RecipeEventPublisher recipeEventPublisher;
 
-    public RecipeBookService(RecipeRepository recipeRepository, RecipeMapper recipeMapper, IngredientRepository ingredientRepository, UserRepository userRepository, RecipeEventService recipeEventService) {
+    public RecipeBookService(RecipeRepository recipeRepository, RecipeMapper recipeMapper, IngredientRepository ingredientRepository, UserRepository userRepository, RecipeEventService recipeEventService, RecipeEventPublisher recipeEventPublisher) {
         this.recipeRepository = recipeRepository;
         this.recipeMapper = recipeMapper;
         this.ingredientRepository = ingredientRepository;
         this.userRepository = userRepository;
         this.recipeEventService = recipeEventService;
+        this.recipeEventPublisher = recipeEventPublisher;
     }
 
     public Recipe getRecipeById(Long id) {
@@ -41,6 +45,7 @@ public class RecipeBookService {
                 .orElse(null);
     }
 
+    @Cacheable(value = "recipes", keyGenerator = "recipeCacheKeyGenerator")
     public List<Recipe> getAllRecipes(Integer limit, Integer offset, String author, String q){
         List<RecipeEntity> entities;
 
@@ -63,9 +68,11 @@ public class RecipeBookService {
         if(start >= recipes.size()) return new ArrayList<>();
         int end = limit != null ? start + limit : recipes.size();
         if(end > recipes.size()) end = recipes.size();
-        return recipes.subList(start, end);
+        return new ArrayList<>(recipes.subList(start, end));
+        
     } 
 
+    @CacheEvict(value = "recipes", allEntries = true)
     public Recipe createRecipe(RecipeRequest request, Authentication auth){
         UserEntity owner = userRepository.findByUsername(auth.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "user not found"));
@@ -74,9 +81,16 @@ public class RecipeBookService {
 
         Recipe createdRecipe = recipeMapper.toDTO(savedEntity);
         recipeEventService.publish("recipe-created", createdRecipe);
+        recipeEventPublisher.publish(
+            "recipe.created",
+            createdRecipe.id(),
+            createdRecipe.title(),
+            createdRecipe.author()
+        );
         return createdRecipe;
     }
 
+    @CacheEvict(value = "recipes", allEntries = true)
     public Recipe updateRecipe(Long id, RecipeRequest request, Authentication auth) {
         return recipeRepository.findById(id)
             .map(existingEntity -> {
@@ -97,11 +111,18 @@ public class RecipeBookService {
                 Recipe updatedRecipe = recipeMapper.toDTO(saved);
 
                 recipeEventService.publish("recipe-updated", updatedRecipe);
+                recipeEventPublisher.publish(
+                    "recipe.updated",
+                    updatedRecipe.id(),
+                    updatedRecipe.title(),
+                    updatedRecipe.author()
+                );
                 return updatedRecipe;
             })
             .orElse(null);
     }
     
+    @CacheEvict(value = "recipes", allEntries = true)
     public boolean deleteRecipe(Long id, Authentication auth){
         boolean isAdmin = auth.getAuthorities().stream()
                         .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
@@ -118,6 +139,12 @@ public class RecipeBookService {
         Long deletedId = existingEntity.getId();
         recipeRepository.deleteById(id);
         recipeEventService.publish("recipe-deleted", deletedId);
+        recipeEventPublisher.publish(
+            "recipe.deleted",
+            deletedId,
+            existingEntity.getTitle(),
+            existingEntity.getAuthor()
+        );
         return true;
     }
 

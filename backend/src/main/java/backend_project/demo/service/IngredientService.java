@@ -136,4 +136,24 @@ public class IngredientService {
         return true;
     }
 
+    public Ingredient getIngredient(Long recipeId, Long ingredientId) {
+        if (!recipeRepository.existsById(recipeId)) {
+            throw new NoSuchElementException(
+                    "Recipe with id " + recipeId + " not found"
+            );
+        }
+
+        IngredientEntity ingredient = ingredientRepository.findById(ingredientId)
+                .orElseThrow(() -> new NoSuchElementException(
+                        "Ingredient with id " + ingredientId + " not found"
+                ));
+
+        if (!ingredient.getRecipe().getId().equals(recipeId)) {
+            throw new NoSuchElementException(
+                    "Ingredient with id " + ingredientId + " not found in this recipe"
+            );
+        }
+
+        return ingredientMapper.toDTO(ingredient);
+    }
 }
